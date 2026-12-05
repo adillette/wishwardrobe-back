@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
@@ -29,6 +30,10 @@ public class WeatherEventConsumer {
   private final ClothesService clothesService;
   private final ClothesMatchedEventPublisher clothesMatchedEventPublisher;
 
+  // 샘플 계정 userId (비어 있으면 폴백 비활성)
+  @Value("${sample.user-id:}")
+  private String sampleUserId;
+
   @RabbitListener(queues =RabbitMQConfig.WEATHER_QUEUE)
   public void handleWeatherEvent(WeatherEvent event){
     //weather.clothes.queue에서 메시지 수신 시 자동 호출
@@ -42,6 +47,13 @@ public class WeatherEventConsumer {
      event.getMaxTemperature(), 
      event.getMinTemperature(), 
      null);
+
+    // 등록된 옷이 없으면 샘플 계정의 옷(기온 구간별로 미리 등록해 둔 것)으로 대체
+    if (recommended.isEmpty() && sampleUserId != null && !sampleUserId.isBlank()) {
+      log.info("userId={} 옷 없음 -> 샘플 계정 {} 으로 추천", event.getUserId(), sampleUserId);
+      recommended = clothesService.recommendByTemperatures(Long.valueOf(sampleUserId.trim()),
+          event.getMaxTemperature(), event.getMinTemperature(), null);
+    }
     List<ClothesItemDto> recommendedClothes = new ArrayList<>();
     for(ClothesResponse r : recommended){
       recommendedClothes.add(toDto(r));

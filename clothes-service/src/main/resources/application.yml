@@ -39,6 +39,10 @@ services:
     url: ${WEATHER_SERVICE_URL:http://localhost:8082/api/v1}
     # // 환경변수 있으면 사용, 없으면 로컬 기본값
 
+# 옷이 하나도 없는 유저에게 즉시 알림 시 대신 추천할 샘플 계정 (포트폴리오용). 비우면 비활성
+sample:
+  user-id: ${SAMPLE_USER_ID:102}
+
 file:
   uploadFiles: /app/uploads
   imageBaseUrl: ${IMAGE_BASE_URL:https://api.wishward.cloud/api/clothes/images/}
